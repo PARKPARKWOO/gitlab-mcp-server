@@ -120,6 +120,8 @@ Claude Code 안에서 `/mcp` 로 도구 목록 확인.
 | `DOCS_URL` | `""` | 에러 가이드에 포함할 사내 문서 링크 (선택) |
 | `RATE_LIMIT` | `120` | 토큰당 허용 요청 수 (0 이하면 비활성화) |
 | `RATE_LIMIT_WINDOW` | `1m` | rate limit 윈도우 (Go duration: `30s`, `5m`) |
+| `GITLAB_CA_CERT` | `""` | 사내 CA 인증서 PEM 파일 경로 (시스템 trust store 에 추가) |
+| `GITLAB_INSECURE_SKIP_VERIFY` | `false` | ⚠ 개발 전용. TLS 검증 끄기 |
 
 서버 자체는 GitLab PAT을 **보관하지 않습니다** — 매 요청의 `Authorization` 헤더를 GitLab으로 그대로 전달합니다.
 

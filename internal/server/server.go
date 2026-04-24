@@ -3,6 +3,8 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"log/slog"
 	"net/http"
 
 	mcpserver "github.com/mark3labs/mcp-go/server"
@@ -22,7 +24,16 @@ type Server struct {
 }
 
 func New(cfg *config.Config) (*Server, error) {
-	glc := gitlab.New(cfg.GitLabURL)
+	glc, err := gitlab.NewWithOptions(cfg.GitLabURL, gitlab.Options{
+		CACertFile:         cfg.CACertFile,
+		InsecureSkipVerify: cfg.InsecureSkipVerify,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("init gitlab client: %w", err)
+	}
+	if cfg.InsecureSkipVerify {
+		slog.Warn("GITLAB_INSECURE_SKIP_VERIFY is enabled — do not use in production")
+	}
 
 	mcp := mcpserver.NewMCPServer(
 		"gitlab-mcp-server",

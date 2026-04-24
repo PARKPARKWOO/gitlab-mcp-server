@@ -7,6 +7,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added (second commit)
+- **TLS 옵션**: `GITLAB_CA_CERT` (사내 CA PEM), `GITLAB_INSECURE_SKIP_VERIFY` (개발 전용)
+- `.dockerignore` — 이미지 빌드 컨텍스트 최소화
+- `.golangci.yml` — errcheck/gosec/revive 등 린터 구성
+- `.github/dependabot.yml` — Go/GitHub Actions/Docker 주간 업데이트
+
 ### Added
 - 프로젝트 스캐폴딩, Go 1.23, MIT 라이선스
 - HTTP 서버 (`/health`, `/ready`, `/mcp`)

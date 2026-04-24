@@ -3,12 +3,15 @@ package gitlab
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"time"
 )
@@ -20,14 +23,75 @@ type Client struct {
 	http    *http.Client
 }
 
-// New 는 GitLab 인스턴스 URL (예: https://gitlab.example.com) 으로 클라이언트를 만든다.
+// Options 는 Client 생성 시 선택적으로 지정할 수 있는 설정이다.
+type Options struct {
+	// CACertFile 은 사내 CA 인증서 PEM 파일 경로. 시스템 trust store 에 추가로 합쳐진다.
+	// 빈 문자열이면 시스템 기본만 사용.
+	CACertFile string
+	// InsecureSkipVerify 는 TLS 검증을 끈다. 개발/테스트 전용.
+	// 프로덕션에서는 사용하지 말 것.
+	InsecureSkipVerify bool
+	// Timeout 은 개별 요청의 timeout. 0 이면 30s.
+	Timeout time.Duration
+}
+
+// New 는 기본 옵션으로 클라이언트를 만든다.
 func New(baseURL string) *Client {
+	cl, _ := NewWithOptions(baseURL, Options{})
+	return cl
+}
+
+// NewWithOptions 는 옵션을 받아 클라이언트를 만든다.
+// CACertFile 이 지정되었지만 읽을 수 없거나 유효하지 않은 PEM 이면 에러를 반환한다.
+func NewWithOptions(baseURL string, opts Options) (*Client, error) {
+	timeout := opts.Timeout
+	if timeout == 0 {
+		timeout = 30 * time.Second
+	}
+
+	tlsConfig, err := buildTLSConfig(opts)
+	if err != nil {
+		return nil, err
+	}
+
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.TLSClientConfig = tlsConfig
+
 	return &Client{
 		baseURL: strings.TrimRight(baseURL, "/"),
 		http: &http.Client{
-			Timeout: 30 * time.Second,
+			Timeout:   timeout,
+			Transport: transport,
 		},
+	}, nil
+}
+
+// buildTLSConfig 는 옵션으로부터 *tls.Config 를 만든다.
+// 시스템 CA pool 을 기준으로 추가 CA 를 합친다.
+func buildTLSConfig(opts Options) (*tls.Config, error) {
+	cfg := &tls.Config{
+		MinVersion:         tls.VersionTLS12,
+		InsecureSkipVerify: opts.InsecureSkipVerify, //nolint:gosec // dev 전용 옵션, 문서화됨
 	}
+
+	if opts.CACertFile == "" {
+		return cfg, nil
+	}
+
+	pemBytes, err := os.ReadFile(opts.CACertFile)
+	if err != nil {
+		return nil, fmt.Errorf("read CA cert %q: %w", opts.CACertFile, err)
+	}
+
+	pool, err := x509.SystemCertPool()
+	if err != nil || pool == nil {
+		pool = x509.NewCertPool()
+	}
+	if !pool.AppendCertsFromPEM(pemBytes) {
+		return nil, fmt.Errorf("no valid certificates found in %q", opts.CACertFile)
+	}
+	cfg.RootCAs = pool
+	return cfg, nil
 }
 
 // Error 는 GitLab API 가 돌려준 오류를 MCP 도구가 해석하기 좋은 형태로 담는다.

@@ -1,0 +1,36 @@
+# golangci-lint 설정. `make lint` 또는 CI에서 사용.
+# v1/v2 문법 양립을 위해 필드를 최소화했다.
+
+run:
+  timeout: 3m
+
+linters:
+  disable-all: true
+  enable:
+    - errcheck       # 에러 무시 감지
+    - govet          # 표준 vet
+    - ineffassign    # 사용 안 되는 할당
+    - staticcheck    # 코드 품질 전반
+    - unused         # 미사용 코드
+    - misspell       # 영문 오타
+    - gofmt
+    - goimports
+    - gosec          # 보안 이슈 (토큰/TLS 등)
+    - revive         # golint 계승
+    - bodyclose      # HTTP response body close 누락
+    - errorlint      # errors.Is/As 누락
+
+linters-settings:
+  gosec:
+    excludes:
+      # InsecureSkipVerify 는 문서화된 opt-in 옵션이라 설정 지점에서만 허용.
+      - G402
+
+issues:
+  exclude-rules:
+    - path: _test\.go
+      linters:
+        - gosec
+        - errcheck
+  max-issues-per-linter: 0
+  max-same-issues: 0

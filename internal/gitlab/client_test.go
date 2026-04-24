@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"testing"
 )
@@ -113,6 +114,27 @@ func TestClient_Do_MissingToken(t *testing.T) {
 	cl := New("http://unused")
 	if err := cl.Do(context.Background(), "", "GET", "/user", nil, nil, nil); err == nil {
 		t.Fatal("expected error for empty token")
+	}
+}
+
+func TestNewWithOptions_InvalidCA(t *testing.T) {
+	_, err := NewWithOptions("https://unused", Options{CACertFile: "/no/such/file"})
+	if err == nil {
+		t.Fatal("expected error for missing CA file")
+	}
+}
+
+func TestNewWithOptions_BadPEM(t *testing.T) {
+	f, err := os.CreateTemp(t.TempDir(), "bad*.pem")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = f.WriteString("not a pem")
+	_ = f.Close()
+
+	_, err = NewWithOptions("https://unused", Options{CACertFile: f.Name()})
+	if err == nil {
+		t.Fatal("expected error for invalid PEM")
 	}
 }
 

@@ -1,0 +1,33 @@
+.git/
+.github/
+.vscode/
+.idea/
+.claude/
+
+bin/
+dist/
+
+# 로컬 설정/시크릿
+.env
+.env.*
+!.env.example
+
+# 테스트 산출물
+*.test
+*.out
+coverage.*
+
+# 문서/예시 — 이미지에 포함될 필요 없음
+docs/
+examples/
+deploy/systemd/
+deploy/caddy/
+
+# 프로젝트 메타
+*.md
+LICENSE
+Makefile
+docker-compose.yml
+
+# macOS
+.DS_Store
