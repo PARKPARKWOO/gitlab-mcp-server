@@ -1,0 +1,27 @@
+# gitlab-mcp-server 로컬 실행용 compose
+# 운영 배포는 deploy/ 참고
+
+services:
+  mcp:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile
+    image: gitlab-mcp-server:local
+    container_name: gitlab-mcp-server
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "8080:8080"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/gitlab-mcp-server", "-healthcheck"]
+      # distroless 에 shell 이 없어 HTTP healthcheck 는 외부(Caddy) 에서 수행 권장
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

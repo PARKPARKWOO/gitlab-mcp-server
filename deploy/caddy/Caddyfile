@@ -1,0 +1,30 @@
+# Caddy 리버스 프록시 예시
+# - 사내 CA 또는 Let's Encrypt 인증서 사용
+# - MCP 서버는 127.0.0.1:8080 에만 바인딩 (외부 노출 금지)
+
+mcp.example.com {
+    # 사내 CA 쓰는 경우:
+    # tls /etc/ssl/certs/mcp.example.com.crt /etc/ssl/private/mcp.example.com.key
+    tls internal
+
+    # 토큰이 담긴 Authorization 헤더는 access log에서 마스킹
+    log {
+        output file /var/log/caddy/mcp-access.log
+        format json
+        # Caddy 2.7+ 는 request>headers 필터링 가능
+    }
+
+    # Rate limit (caddy-ratelimit 플러그인 필요)
+    # rate_limit {
+    #     zone user_token {
+    #         key {http.request.header.Authorization}
+    #         events 60
+    #         window 1m
+    #     }
+    # }
+
+    reverse_proxy 127.0.0.1:8080 {
+        header_up X-Forwarded-Proto {scheme}
+        header_up X-Real-IP {remote_host}
+    }
+}

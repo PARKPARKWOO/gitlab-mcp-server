@@ -1,0 +1,33 @@
+[Unit]
+Description=GitLab MCP Server
+Documentation=https://github.com/your-org/gitlab-mcp-server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=gitlab-mcp
+Group=gitlab-mcp
+EnvironmentFile=/etc/gitlab-mcp-server/env
+ExecStart=/usr/local/bin/gitlab-mcp-server
+Restart=on-failure
+RestartSec=5s
+
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

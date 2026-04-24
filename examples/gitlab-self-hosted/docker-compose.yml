@@ -1,0 +1,70 @@
+services:
+  gitlab:
+    image: gitlab/gitlab-ee:latest
+    container_name: gitlab
+    restart: unless-stopped
+    hostname: gitlab.local
+    environment:
+      GITLAB_OMNIBUS_CONFIG: |
+        external_url 'http://gitlab.local'
+        gitlab_rails['gitlab_shell_ssh_port'] = 2224
+
+        # GitLab Duo / MCP 관련 설정
+        # MCP server는 GitLab 18.6+ 에서 feature flag 없이 사용 가능
+        # 18.3 ~ 18.5 사용 시 아래 두 flag 활성화 필요:
+        # gitlab_rails['env'] = { 'GITLAB_FEATURE_FLAG_MCP_SERVER' => '1' }
+
+        # 실험/베타 기능 활성화 (관리자 설정에서도 켜야 함)
+        gitlab_rails['gitlab_default_projects_features_issues'] = true
+
+        # 성능 튜닝 (로컬 개발용 최소 설정)
+        puma['worker_processes'] = 2
+        sidekiq['max_concurrency'] = 10
+        prometheus_monitoring['enable'] = false
+
+    ports:
+      - "80:80"
+      - "443:443"
+      - "2224:22"
+    volumes:
+      - gitlab_config:/etc/gitlab
+      - gitlab_logs:/var/log/gitlab
+      - gitlab_data:/var/opt/gitlab
+    shm_size: "256m"
+    healthcheck:
+      test: ["CMD", "/opt/gitlab/bin/gitlab-healthcheck", "--fail", "--max-time", "10"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 300s
+    networks:
+      - gitlab-net
+
+  # stdio 전송용 mcp-remote 프록시 (선택 사항)
+  # Claude Code가 stdio만 지원하거나 HTTP 직결이 어려울 때 사용
+  # HTTP 전송을 쓸 경우 이 서비스는 필요 없음
+  mcp-remote:
+    image: node:20-alpine
+    container_name: gitlab-mcp-remote
+    restart: unless-stopped
+    depends_on:
+      gitlab:
+        condition: service_healthy
+    environment:
+      GITLAB_MCP_URL: "http://gitlab/api/v4/mcp"
+      GITLAB_TOKEN: "${GITLAB_TOKEN:-}"
+    command: >
+      sh -c "npx -y mcp-remote
+      $${GITLAB_MCP_URL}
+      --header \"Authorization: Bearer $${GITLAB_TOKEN}\""
+    networks:
+      - gitlab-net
+
+volumes:
+  gitlab_config:
+  gitlab_logs:
+  gitlab_data:
+
+networks:
+  gitlab-net:
+    driver: bridge
